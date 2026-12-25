@@ -34,6 +34,17 @@ jobs:
       - run: python -m pytest -q
       - run: python -m compileall -q gateway
       - run: snapvision-gateway --version
+      - name: Build wheel
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        run: python -m pip wheel . --no-deps --wheel-dir dist-artifacts
+      - name: Upload gateway wheel
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.12'
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapvision-gateway-wheel
+          path: dist-artifacts/*.whl
+          if-no-files-found: error
+          retention-days: 14
 
   android:
     runs-on: ubuntu-latest
@@ -56,3 +67,14 @@ jobs:
           ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
       - run: chmod +x gradlew
       - run: ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Generate APK checksum
+        run: sha256sum app/build/outputs/apk/debug/app-debug.apk | tee app-debug.apk.sha256
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapvision-android-debug-apk
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 14
