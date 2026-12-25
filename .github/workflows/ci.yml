@@ -19,7 +19,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # macOS is kept as an optional manual workflow because GitHub-hosted
+        # macOS runners can stay queued indefinitely on capacity-constrained accounts.
+        os: [windows-latest, ubuntu-latest]
         python: ["3.10", "3.12"]
     runs-on: ${{ matrix.os }}
     steps:
