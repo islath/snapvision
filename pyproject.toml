@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "snapvision-gateway"
+version = "0.9.0"
+description = "SnapVision: cross-platform LAN camera gateway with browser control center, MJPEG snapshots and raw RGB shared-memory SDK"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [{ name = "SnapVision Contributors" }]
+keywords = ["camera", "gateway", "mjpeg", "shared-memory", "android", "opencv", "h264"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Video :: Capture",
+]
+dependencies = [
+    "av>=12",
+    "pillow>=10",
+    "numpy>=1.24",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+
+[project.scripts]
+snapvision-gateway = "snapvision_gateway.web_server:main"
+
+[tool.setuptools]
+packages = ["snapvision_gateway"]
+package-dir = { "snapvision_gateway" = "gateway" }
+include-package-data = true
+
+[tool.setuptools.package-data]
+snapvision_gateway = ["web/*.html", "web/*.css", "web/*.js"]

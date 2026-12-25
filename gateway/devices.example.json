@@ -1,0 +1,6 @@
+{
+  "host": "auto",
+  "discovery_port": 5761,
+  "control_port": 5760,
+  "devices": []
+}

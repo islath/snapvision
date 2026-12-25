@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SnapVision · 控制中心</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="ambient a"></div><div class="ambient b"></div>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark"><span></span></div>
+      <div><h1>SnapVision <em>控制中心</em></h1><p>多设备影像 · 传感器 · 智能协商</p></div>
+    </div>
+    <div class="top-right">
+      <div id="summary" class="summary"><span class="pulse"></span>正在连接…</div>
+      <button id="wallBtn" class="btn secondary small view-toggle" aria-pressed="false" title="在当前页面聚合显示所有在线视频，不新建连接">▦ 视频墙</button>
+      <button id="addBtn" class="btn secondary small">＋ 添加设备</button>
+    </div>
+  </header>
+
+  <main>
+    <div id="empty" class="empty hidden">
+      <div class="empty-icon">◎</div>
+      <h2>没有已配对的设备</h2>
+      <p>在手机上打开 SnapVision App，电脑会自动发现同一 Wi‑Fi 下的设备。</p>
+      <button class="btn primary" onclick="openSheet()">发现附近设备</button>
+    </div>
+    <section id="grid" class="grid"></section>
+  </main>
+  <footer><span id="footLeft">SnapVision Web</span><span id="footRight"></span></footer>
+
+  <!-- Apple-style pairing sheet -->
+  <div id="overlay" class="overlay">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <div class="sheet-symbol"><span></span></div>
+        <button class="close" id="closeSheet" aria-label="关闭">✕</button>
+      </div>
+      <h2 id="sheetTitle">添加设备</h2>
+      <p class="sheet-sub">让手机打开 SnapVision App，并保持在同一个 Wi‑Fi。<br>附近的手机会自动出现在这里。</p>
+      <div id="scanState" class="scan-state"><span class="scan-dot"></span><span id="scanText">正在搜索附近的设备…</span></div>
+      <div id="foundList" class="found-list"></div>
+      <div class="sheet-foot"><span>局域网自动发现 · UDP 5761 · 点击“添加”才会建立连接</span><button class="btn secondary small" id="doneBtn">完成</button></div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
