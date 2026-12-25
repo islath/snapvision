@@ -168,6 +168,6 @@ Runtime `gateway/devices.json`, builds, APKs, wheels, keys and captures are igno
 
 ## License
 
-Licensed under the Apache License 2.0. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Licensed under the MIT License. See [LICENSE](LICENSE) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 SnapVision is a renamed, data-sanitized open-source codebase. Product/model names mentioned in documentation or dependency metadata are for compatibility description only; no endorsement is implied.

@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-SnapVision's own source is licensed under Apache-2.0. It depends on separate projects with their own licenses. This file is a summary, not legal advice; verify exact versions and license texts before redistributing binaries.
+SnapVision's own source is licensed under the MIT License. It depends on separate projects with their own licenses. This file is a summary, not legal advice; verify exact versions and license texts before redistributing binaries.
 
 ## Gateway runtime
 

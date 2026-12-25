@@ -8,12 +8,12 @@ version = "0.9.0"
 description = "SnapVision: cross-platform LAN camera gateway with browser control center, MJPEG snapshots and raw RGB shared-memory SDK"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "Apache-2.0" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "SnapVision Contributors" }]
 keywords = ["camera", "gateway", "mjpeg", "shared-memory", "android", "opencv", "h264"]
 classifiers = [
     "Development Status :: 4 - Beta",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Operating System :: MacOS",

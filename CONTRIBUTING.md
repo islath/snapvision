@@ -15,7 +15,7 @@ Thanks for helping improve SnapVision.
 3. Update documentation and protocol/API version notes when formats change.
 4. Preserve low-latency paths: avoid per-frame allocations, extra JPEG encodes or blocking the gateway event loop.
 5. Add or update tests for protocol, state-machine, shared-memory or API changes.
-6. Confirm the Apache-2.0 license is compatible with any new code/dependency and update `THIRD_PARTY_NOTICES.md`.
+6. Confirm the MIT license is compatible with any new code/dependency and update `THIRD_PARTY_NOTICES.md`.
 
 ## Development checks
 
@@ -28,4 +28,4 @@ snapvision-gateway --version
 
 No real phone is required to test packaging/imports. Hardware-specific changes should explain which Android versions/encoder paths were tested and include sanitized observations.
 
-By contributing you agree that your contributions are licensed under Apache-2.0.
+By contributing you agree that your contributions are licensed under the MIT License.
