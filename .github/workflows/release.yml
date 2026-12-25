@@ -1,0 +1,175 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "gateway-v*"
+      - "android-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing SnapVision tag to rebuild and publish"
+        required: true
+        type: string
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  gateway:
+    if: startsWith(inputs.tag || github.ref_name, 'gateway-v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Verify tag matches package version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          python - <<'PY'
+          import os, tomllib
+          version = tomllib.load(open("pyproject.toml", "rb"))["project"]["version"]
+          expected = "gateway-v" + version
+          if os.environ["TAG"] != expected:
+              raise SystemExit(f"tag {os.environ['TAG']} does not match package version {expected}")
+          print("Releasing", expected)
+          PY
+      - name: Test
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pytest
+          python -m pytest -q
+          snapvision-gateway --version
+      - name: Build wheel and checksums
+        run: |
+          rm -rf release-assets
+          python -m pip wheel . --no-deps --wheel-dir release-assets
+          (cd release-assets && sha256sum *.whl > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-gateway-wheel
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#gateway-}"
+          WHEEL="$(basename release-assets/*.whl)"
+          SHA="$(sha256sum release-assets/*.whl | awk '{print $1}')"
+          cat > release-notes.md <<EOF
+          # SnapVision Gateway ${VERSION}
+
+          Cross-platform, installable local media gateway for SnapVision camera nodes. **Beta.**
+
+          ## Install
+
+          \`\`\`bash
+          pip install ${WHEEL}
+          snapvision-gateway --version
+          snapvision-gateway --open-browser
+          \`\`\`
+
+          Built and tested by GitHub Actions from tag \`${TAG}\` (commit \`${GITHUB_SHA}\`).
+
+          - Pure Python \`py3-none-any\` wheel; pip resolves runtime dependencies (\`av\`, \`pillow\`, \`numpy\`, \`fastapi\`, \`uvicorn\`).
+          - Browser control center, shared JPEG/MJPEG cache, snapshot API, Gateway API v1 and raw RGB shared-memory SDK.
+          - Trusted-LAN beta: plaintext/unauthenticated media and control protocols; keep on loopback or a trusted network. See [SECURITY.md](https://github.com/${GITHUB_REPOSITORY}/blob/${TAG}/SECURITY.md).
+          - Source and release notes: https://github.com/${GITHUB_REPOSITORY}/tree/${TAG}
+
+          ## SHA-256
+
+          \`${WHEEL}\`: \`${SHA}\`
+          EOF
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "SnapVision Gateway ${VERSION}" --notes-file release-notes.md --latest
+          else
+            gh release create "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --title "SnapVision Gateway ${VERSION}" --notes-file release-notes.md --latest
+          fi
+
+  android:
+    if: startsWith(inputs.tag || github.ref_name, 'android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref_name }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Verify tag matches Android versionName
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          VERSION="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts | head -n1)"
+          test "$TAG" = "android-v$VERSION" || { echo "tag $TAG does not match android-v$VERSION"; exit 1; }
+          echo "Releasing android-v$VERSION"
+      - name: Build debug preview APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - name: Collect APK and checksum
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          rm -rf release-assets
+          mkdir release-assets
+          VERSION="${TAG#android-v}"
+          ASSET="SnapVision-v${VERSION}-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "release-assets/$ASSET"
+          (cd release-assets && sha256sum "$ASSET" > SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android-debug-apk
+          path: release-assets/*
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#android-v}"
+          ASSET="SnapVision-v${VERSION}-debug.apk"
+          SHA="$(sha256sum "release-assets/$ASSET" | awk '{print $1}')"
+          cat > release-notes.md <<EOF
+          # SnapVision Android ${VERSION} - Debug Preview
+
+          **Developer preview only. Not for production or app-store distribution.**
+
+          Built by GitHub Actions from tag \`${TAG}\` (commit \`${GITHUB_SHA}\`).
+
+          - Signed with an Android Debug certificate and \`debuggable=true\`.
+          - Package \`com.snapvision.app\`, label \`SnapVision\`, versionName \`${VERSION}\`.
+          - Intended for testing with the matching SnapVision gateway/protocol generation.
+          - Debug-signed APK signatures/build metadata are not byte-for-byte reproducible; verify the checksum published with this release.
+
+          ## SHA-256
+
+          \`${ASSET}\`: \`${SHA}\`
+          EOF
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "SnapVision Android ${VERSION} - Debug Preview" --notes-file release-notes.md --prerelease
+          else
+            gh release create "$TAG" release-assets/* --repo "$GITHUB_REPOSITORY" --title "SnapVision Android ${VERSION} - Debug Preview" --notes-file release-notes.md --prerelease
+          fi
